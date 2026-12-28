@@ -12,20 +12,33 @@
       <div>
         <h1>Bảng Tính Lương Theo Giờ Công</h1>
         <p class="subtitle">
-          Tự động tính đơn giá 1 giờ công theo số ngày làm việc thực tế của từng tháng (21, 22 ngày...), tăng ca, BHXH 10.5% và Thuế TNCN.
+          Tự động tính đơn giá 1 giờ công theo số ngày làm việc thực tế của từng tháng (21, 22 ngày...), tăng ca, BHXH 10.5%, Thuế TNCN và lưu trữ trên Firebase.
         </p>
       </div>
       <div class="header-actions">
-        <button type="button" id="btnSample" class="btn btn-secondary">Nạp mẫu (NV021)</button>
-        <button type="button" id="btnReset" class="btn btn-ghost">Đặt lại</button>
+        <button type="button" id="btnSaveFirebase" class="btn btn-success">Lưu bảng lương</button>
+        <button type="button" id="btnReset" class="btn btn-ghost">Làm mới</button>
         <button type="button" id="btnPrint" class="btn btn-primary">In / Lưu PDF</button>
       </div>
     </header>
 
+    <div id="statusBanner" class="status-banner hidden" role="status"></div>
+
     <main class="layout-grid">
       <!-- Cột nhập liệu -->
       <section class="card inputs-card">
-        <h2>1. Kỳ lương &amp; Ngày công chuẩn</h2>
+        <h2>1. Thông tin &amp; Kỳ lương</h2>
+        <div class="form-grid cols-2">
+          <label class="field">
+            <span>Họ và tên / Ghi chú bảng lương</span>
+            <input type="text" id="employeeName" placeholder="VD: Nguyễn Văn A - Tháng 10" />
+          </label>
+          <label class="field">
+            <span>Mã nhân viên (tùy chọn)</span>
+            <input type="text" id="employeeCode" placeholder="VD: NV001" />
+          </label>
+        </div>
+
         <div class="form-grid cols-3">
           <label class="field">
             <span>Tháng</span>
@@ -226,11 +239,25 @@
       </section>
     </main>
 
+    <!-- Lịch sử bảng lương lưu trên Firebase -->
+    <section class="card history-card">
+      <div class="history-header">
+        <div>
+          <h2>Lịch sử bảng lương đã lưu (Firebase)</h2>
+          <p class="hint">Dữ liệu được lưu tại Cloud Firestore (project: <code>checkbills-smphuc</code>).</p>
+        </div>
+        <button type="button" id="btnReloadHistory" class="btn btn-secondary">Tải lại danh sách</button>
+      </div>
+      <div id="historyContainer" class="history-list">
+        <p class="hint">Đang tải dữ liệu từ Firebase...</p>
+      </div>
+    </section>
+
     <footer class="page-footer">
-      Dữ liệu được lưu tự động trên trình duyệt (localStorage), không gửi lên máy chủ.
+      Bản nháp được lưu tạm trên trình duyệt; nhấn <strong>Lưu bảng lương</strong> để lưu chính thức lên Firebase.
     </footer>
   </div>
 
-  <script src="app.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
