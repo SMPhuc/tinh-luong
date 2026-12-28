@@ -26,11 +26,11 @@ const app = initializeApp(firebaseConfig);
 try {
   getAnalytics(app);
 } catch {
-  // Bỏ qua nếu trình duyệt chặn Analytics (adblock / file://)
+  // Bỏ qua nếu trình duyệt chặn Analytics
 }
 const db = getFirestore(app);
 const PAYROLLS_COLLECTION = "payrolls";
-const STORAGE_KEY = "payroll_tool_v2";
+const STORAGE_KEY = "payroll_tool_v3";
 
 function createEmptyState() {
   const now = new Date();
@@ -39,17 +39,16 @@ function createEmptyState() {
   const workingDays = countWeekdaysInMonth(year, month);
   return {
     employeeName: "",
-    employeeCode: "",
     month,
     year,
     workingDays,
     standardHours: workingDays * 8,
     standardHoursManual: false,
-    insuranceSalary: 0,
-    otherSalary: 0,
+    contractSalary: 0,
     actualHours: 0,
-    leaveHours: 0,
-    holidayHours: 0,
+    leaveHolidayHours: 0,
+    insuranceMode: "contract",
+    customInsuranceSalary: 0,
     otNormalHours: 0,
     otWeekendHours: 0,
     otHolidayHours: 0,
@@ -57,7 +56,6 @@ function createEmptyState() {
     unionFee: 0,
     advancePay: 0,
     otherDeductions: 0,
-    hasInsurance: true,
     dependents: 0,
     taxRegime: "2026"
   };
@@ -65,19 +63,19 @@ function createEmptyState() {
 
 const els = {
   employeeName: document.getElementById("employeeName"),
-  employeeCode: document.getElementById("employeeCode"),
   month: document.getElementById("month"),
   year: document.getElementById("year"),
+  stdHoursBadge: document.getElementById("stdHoursBadge"),
   workingDays: document.getElementById("workingDays"),
   standardHours: document.getElementById("standardHours"),
   standardHoursHint: document.getElementById("standardHoursHint"),
-  hourlyRateDisplay: document.getElementById("hourlyRateDisplay"),
-  insuranceSalary: document.getElementById("insuranceSalary"),
-  otherSalary: document.getElementById("otherSalary"),
-  totalBaseSalaryDisplay: document.getElementById("totalBaseSalaryDisplay"),
+  contractSalary: document.getElementById("contractSalary"),
   actualHours: document.getElementById("actualHours"),
-  leaveHours: document.getElementById("leaveHours"),
-  holidayHours: document.getElementById("holidayHours"),
+  leaveHolidayHours: document.getElementById("leaveHolidayHours"),
+  insuranceMode: document.getElementById("insuranceMode"),
+  customInsuranceWrap: document.getElementById("customInsuranceWrap"),
+  customInsuranceSalary: document.getElementById("customInsuranceSalary"),
+  hourlyRateDisplay: document.getElementById("hourlyRateDisplay"),
   otNormalHours: document.getElementById("otNormalHours"),
   otWeekendHours: document.getElementById("otWeekendHours"),
   otHolidayHours: document.getElementById("otHolidayHours"),
@@ -85,7 +83,6 @@ const els = {
   unionFee: document.getElementById("unionFee"),
   advancePay: document.getElementById("advancePay"),
   otherDeductions: document.getElementById("otherDeductions"),
-  hasInsurance: document.getElementById("hasInsurance"),
   dependents: document.getElementById("dependents"),
   taxRegime: document.getElementById("taxRegime"),
   netPayDisplay: document.getElementById("netPayDisplay"),
@@ -93,9 +90,7 @@ const els = {
   heroStdHours: document.getElementById("heroStdHours"),
   payActual: document.getElementById("payActual"),
   payLeaveHoliday: document.getElementById("payLeaveHoliday"),
-  payOt150: document.getElementById("payOt150"),
-  payOt200: document.getElementById("payOt200"),
-  payOt300: document.getElementById("payOt300"),
+  payOtTotal: document.getElementById("payOtTotal"),
   totalHourlyPay: document.getElementById("totalHourlyPay"),
   additionsDisplay: document.getElementById("additionsDisplay"),
   insuranceDeduction: document.getElementById("insuranceDeduction"),
@@ -150,7 +145,6 @@ function countWeekdaysInMonth(year, month) {
   return count;
 }
 
-// Biểu thuế TNCN lũy tiến từng phần (Việt Nam)
 function calculatePIT(taxableIncome) {
   if (taxableIncome <= 0) return 0;
   const brackets = [
@@ -176,17 +170,24 @@ function calculatePIT(taxableIncome) {
 
 function computePayroll(s, overrideStdHours = null) {
   const stdHours = Math.max(1, overrideStdHours ?? s.standardHours);
-  const totalBase = s.insuranceSalary + s.otherSalary;
-  const rawHourlyRate = totalBase / stdHours;
+  const rawHourlyRate = s.contractSalary / stdHours;
 
   const payActual = Math.round(s.actualHours * rawHourlyRate);
-  const payLeaveHoliday = Math.round((s.leaveHours + s.holidayHours) * rawHourlyRate);
+  const payLeaveHoliday = Math.round(s.leaveHolidayHours * rawHourlyRate);
   const payOt150 = Math.round(s.otNormalHours * rawHourlyRate * 1.5);
   const payOt200 = Math.round(s.otWeekendHours * rawHourlyRate * 2.0);
   const payOt300 = Math.round(s.otHolidayHours * rawHourlyRate * 3.0);
+  const payOtTotal = payOt150 + payOt200 + payOt300;
 
-  const totalHourlyPay = payActual + payLeaveHoliday + payOt150 + payOt200 + payOt300;
-  const insuranceDeduction = s.hasInsurance ? Math.round(s.insuranceSalary * 0.105) : 0;
+  const totalHourlyPay = payActual + payLeaveHoliday + payOtTotal;
+
+  let insuranceBase = 0;
+  if (s.insuranceMode === "contract") {
+    insuranceBase = s.contractSalary;
+  } else if (s.insuranceMode === "custom") {
+    insuranceBase = s.customInsuranceSalary;
+  }
+  const insuranceDeduction = Math.round(insuranceBase * 0.105);
   const otherDeductionTotal = s.unionFee + s.advancePay + s.otherDeductions;
   const totalDeductions = insuranceDeduction + otherDeductionTotal;
 
@@ -203,13 +204,10 @@ function computePayroll(s, overrideStdHours = null) {
 
   return {
     stdHours,
-    totalBase,
     hourlyRate: Math.round(rawHourlyRate),
     payActual,
     payLeaveHoliday,
-    payOt150,
-    payOt200,
-    payOt300,
+    payOtTotal,
     totalHourlyPay,
     insuranceDeduction,
     otherDeductionTotal,
@@ -223,8 +221,9 @@ function computePayroll(s, overrideStdHours = null) {
 function render() {
   const res = computePayroll(state);
 
+  els.stdHoursBadge.textContent = `${state.workingDays} ngày = ${state.standardHours}h`;
   els.hourlyRateDisplay.textContent = `${formatMoney(res.hourlyRate)}/giờ`;
-  els.totalBaseSalaryDisplay.textContent = formatMoney(res.totalBase);
+  els.customInsuranceWrap.classList.toggle("hidden", state.insuranceMode !== "custom");
 
   els.netPayDisplay.textContent = formatMoney(res.netPay);
   els.heroHourly.textContent = formatMoney(res.hourlyRate);
@@ -232,9 +231,7 @@ function render() {
 
   els.payActual.textContent = formatMoney(res.payActual);
   els.payLeaveHoliday.textContent = formatMoney(res.payLeaveHoliday);
-  els.payOt150.textContent = formatMoney(res.payOt150);
-  els.payOt200.textContent = formatMoney(res.payOt200);
-  els.payOt300.textContent = formatMoney(res.payOt300);
+  els.payOtTotal.textContent = formatMoney(res.payOtTotal);
   els.totalHourlyPay.textContent = formatMoney(res.totalHourlyPay);
   els.additionsDisplay.textContent = formatMoney(state.additions);
   els.insuranceDeduction.textContent = `-${formatMoney(res.insuranceDeduction)}`;
@@ -263,7 +260,6 @@ function render() {
 
 function syncInputsFromState() {
   els.employeeName.value = state.employeeName || "";
-  els.employeeCode.value = state.employeeCode || "";
   els.month.value = state.month;
   els.year.value = state.year;
   els.workingDays.value = state.workingDays;
@@ -272,11 +268,12 @@ function syncInputsFromState() {
     ? "Đang nhập giờ chuẩn thủ công"
     : "Tự động = Ngày làm việc × 8";
 
-  els.insuranceSalary.value = formatNumberInput(state.insuranceSalary);
-  els.otherSalary.value = formatNumberInput(state.otherSalary);
+  els.contractSalary.value = formatNumberInput(state.contractSalary);
   els.actualHours.value = state.actualHours;
-  els.leaveHours.value = state.leaveHours;
-  els.holidayHours.value = state.holidayHours;
+  els.leaveHolidayHours.value = state.leaveHolidayHours;
+  els.insuranceMode.value = state.insuranceMode;
+  els.customInsuranceSalary.value = formatNumberInput(state.customInsuranceSalary);
+
   els.otNormalHours.value = state.otNormalHours;
   els.otWeekendHours.value = state.otWeekendHours;
   els.otHolidayHours.value = state.otHolidayHours;
@@ -285,7 +282,6 @@ function syncInputsFromState() {
   els.unionFee.value = formatNumberInput(state.unionFee);
   els.advancePay.value = formatNumberInput(state.advancePay);
   els.otherDeductions.value = formatNumberInput(state.otherDeductions);
-  els.hasInsurance.checked = state.hasInsurance;
   els.dependents.value = state.dependents;
   els.taxRegime.value = state.taxRegime;
 }
@@ -326,11 +322,7 @@ function renderHistory() {
 
   const rows = savedRecords
     .map((rec) => {
-      const label = rec.employeeName
-        ? `${escapeHtml(rec.employeeName)}${rec.employeeCode ? ` (${escapeHtml(rec.employeeCode)})` : ""}`
-        : rec.employeeCode
-        ? escapeHtml(rec.employeeCode)
-        : "Chưa đặt tên";
+      const label = rec.employeeName ? escapeHtml(rec.employeeName) : `Lương tháng ${rec.month}/${rec.year}`;
       const createdText = rec.createdAt?.toDate
         ? rec.createdAt.toDate().toLocaleString("vi-VN")
         : "Vừa lưu";
@@ -359,7 +351,7 @@ function renderHistory() {
         <thead>
           <tr>
             <th>Kỳ lương</th>
-            <th>Nhân viên / Ghi chú</th>
+            <th>Ghi chú</th>
             <th>Giờ chuẩn</th>
             <th>Lương giờ</th>
             <th>Thực lãnh</th>
@@ -446,11 +438,6 @@ function bindEvents() {
     saveDraft();
   });
 
-  els.employeeCode.addEventListener("input", () => {
-    state.employeeCode = els.employeeCode.value;
-    saveDraft();
-  });
-
   const onMonthYearChange = () => {
     state.month = Number(els.month.value) || 1;
     state.year = Number(els.year.value) || new Date().getFullYear();
@@ -484,8 +471,8 @@ function bindEvents() {
   });
 
   const moneyFields = [
-    ["insuranceSalary", els.insuranceSalary],
-    ["otherSalary", els.otherSalary],
+    ["contractSalary", els.contractSalary],
+    ["customInsuranceSalary", els.customInsuranceSalary],
     ["additions", els.additions],
     ["unionFee", els.unionFee],
     ["advancePay", els.advancePay],
@@ -505,8 +492,7 @@ function bindEvents() {
 
   const numberFields = [
     ["actualHours", els.actualHours],
-    ["leaveHours", els.leaveHours],
-    ["holidayHours", els.holidayHours],
+    ["leaveHolidayHours", els.leaveHolidayHours],
     ["otNormalHours", els.otNormalHours],
     ["otWeekendHours", els.otWeekendHours],
     ["otHolidayHours", els.otHolidayHours],
@@ -521,8 +507,8 @@ function bindEvents() {
     });
   }
 
-  els.hasInsurance.addEventListener("change", () => {
-    state.hasInsurance = els.hasInsurance.checked;
+  els.insuranceMode.addEventListener("change", () => {
+    state.insuranceMode = els.insuranceMode.value;
     saveDraft();
     render();
   });

@@ -194,6 +194,10 @@ body {
   margin-bottom: 12px;
 }
 
+.cols-1 {
+  grid-template-columns: 1fr;
+}
+
 .cols-2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -241,6 +245,43 @@ body {
   outline: none;
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.field-highlight input {
+  border-color: #93c5fd;
+  background: #f8fbff;
+  font-weight: 600;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.advanced-box {
+  margin-top: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.advanced-box summary {
+  padding: 12px 14px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  user-select: none;
+}
+
+.advanced-box summary:hover {
+  color: var(--primary);
+}
+
+.advanced-content {
+  padding: 4px 14px 14px;
+  border-top: 1px solid var(--border);
+  background: #fff;
+  border-radius: 0 0 10px 10px;
 }
 
 .checkbox-field {
