@@ -30,7 +30,7 @@ try {
 }
 const db = getFirestore(app);
 const PAYROLLS_COLLECTION = "payrolls";
-const STORAGE_KEY = "payroll_tool_v3";
+const STORAGE_KEY = "payroll_tool_v4";
 
 function createEmptyState() {
   const now = new Date();
@@ -44,7 +44,7 @@ function createEmptyState() {
     workingDays,
     standardHours: workingDays * 8,
     standardHoursManual: false,
-    contractSalary: 0,
+    contractSalary: 13000000,
     actualHours: 0,
     leaveHolidayHours: 0,
     insuranceMode: "contract",
@@ -99,6 +99,7 @@ const els = {
   taxableIncome: document.getElementById("taxableIncome"),
   pitTax: document.getElementById("pitTax"),
   compareTableBody: document.getElementById("compareTableBody"),
+  btnCalculate: document.getElementById("btnCalculate"),
   btnSaveFirebase: document.getElementById("btnSaveFirebase"),
   btnReset: document.getElementById("btnReset"),
   btnPrint: document.getElementById("btnPrint"),
@@ -432,6 +433,16 @@ function initMonthSelect() {
   }
 }
 
+function initYearSelect() {
+  const currentYear = new Date().getFullYear();
+  for (let y = currentYear - 4; y <= currentYear + 4; y++) {
+    const opt = document.createElement("option");
+    opt.value = y;
+    opt.textContent = `Năm ${y}`;
+    els.year.appendChild(opt);
+  }
+}
+
 function bindEvents() {
   els.employeeName.addEventListener("input", () => {
     state.employeeName = els.employeeName.value;
@@ -519,6 +530,26 @@ function bindEvents() {
     render();
   });
 
+  els.btnCalculate.addEventListener("click", () => {
+    if (state.contractSalary <= 0) {
+      showStatus("Vui lòng nhập Lương hợp đồng / tháng lớn hơn 0.", "error");
+      els.contractSalary.focus();
+      return;
+    }
+    if (state.actualHours <= 0 && state.leaveHolidayHours <= 0) {
+      showStatus("Vui lòng nhập Giờ công thực tế của bạn.", "error");
+      els.actualHours.focus();
+      return;
+    }
+    render();
+    const res = computePayroll(state);
+    showStatus(
+      `Đã tính lương Tháng ${state.month}/${state.year}: Thực lãnh ${formatMoney(res.netPay)}.`,
+      "success"
+    );
+    document.querySelector(".hero-result")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+
   els.btnSaveFirebase.addEventListener("click", savePayrollToFirebase);
   els.btnReloadHistory.addEventListener("click", fetchPayrollsFromFirebase);
 
@@ -553,6 +584,7 @@ function bindEvents() {
 }
 
 initMonthSelect();
+initYearSelect();
 loadDraft();
 syncInputsFromState();
 bindEvents();

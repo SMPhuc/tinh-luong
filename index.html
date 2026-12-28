@@ -28,15 +28,16 @@
       <!-- Cột nhập liệu tối giản cho nhân viên -->
       <section class="card inputs-card">
         <h2>Thông tin cơ bản</h2>
+        <p class="required-note">Các mục có dấu <span class="req">*</span> là bắt buộc nhập.</p>
 
         <div class="form-grid cols-3">
           <label class="field">
-            <span>Tháng</span>
+            <span>Tháng <span class="req">*</span></span>
             <select id="month"></select>
           </label>
           <label class="field">
-            <span>Năm</span>
-            <input type="number" id="year" min="2020" max="2035" />
+            <span>Năm <span class="req">*</span></span>
+            <select id="year"></select>
           </label>
           <div class="stat-pill">
             <span class="stat-label">Giờ chuẩn của tháng</span>
@@ -46,12 +47,12 @@
 
         <div class="form-grid cols-2">
           <label class="field field-highlight">
-            <span>Lương hợp đồng / tháng (VNĐ)</span>
-            <input type="text" id="contractSalary" inputmode="numeric" class="money-input" placeholder="VD: 13.000.000" />
+            <span>Lương hợp đồng / tháng (VNĐ) <span class="req">*</span></span>
+            <input type="text" id="contractSalary" inputmode="numeric" class="money-input" placeholder="VD: 13.000.000" required />
           </label>
           <label class="field field-highlight">
-            <span>Giờ công thực tế của bạn (giờ)</span>
-            <input type="number" id="actualHours" min="0" step="0.5" placeholder="VD: 168" />
+            <span>Giờ công thực tế của bạn (giờ) <span class="req">*</span></span>
+            <input type="number" id="actualHours" min="0" step="0.5" placeholder="VD: 168" required />
           </label>
         </div>
 
@@ -80,6 +81,10 @@
         <div class="inline-summary">
           <span>Đơn giá 1 giờ công tháng này:</span>
           <strong id="hourlyRateDisplay">0 đ/giờ</strong>
+        </div>
+
+        <div class="calc-action-row">
+          <button type="button" id="btnCalculate" class="btn btn-primary btn-calc">Tính lương</button>
         </div>
 
         <!-- Phần nâng cao thu gọn -->
