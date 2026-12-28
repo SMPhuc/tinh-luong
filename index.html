@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Công cụ Tính Lương Theo Giờ Công</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="page-header">
+      <div>
+        <h1>Bảng Tính Lương Theo Giờ Công</h1>
+        <p class="subtitle">
+          Tự động tính đơn giá 1 giờ công theo số ngày làm việc thực tế của từng tháng (21, 22 ngày...), tăng ca, BHXH 10.5% và Thuế TNCN.
+        </p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btnSample" class="btn btn-secondary">Nạp mẫu (NV021)</button>
+        <button type="button" id="btnReset" class="btn btn-ghost">Đặt lại</button>
+        <button type="button" id="btnPrint" class="btn btn-primary">In / Lưu PDF</button>
+      </div>
+    </header>
+
+    <main class="layout-grid">
+      <!-- Cột nhập liệu -->
+      <section class="card inputs-card">
+        <h2>1. Kỳ lương &amp; Ngày công chuẩn</h2>
+        <div class="form-grid cols-3">
+          <label class="field">
+            <span>Tháng</span>
+            <select id="month"></select>
+          </label>
+          <label class="field">
+            <span>Năm</span>
+            <input type="number" id="year" min="2020" max="2035" />
+          </label>
+          <label class="field">
+            <span>Ngày làm việc (T2–T6)</span>
+            <input type="number" id="workingDays" min="1" max="31" step="0.5" />
+          </label>
+        </div>
+
+        <div class="form-grid cols-2">
+          <label class="field">
+            <span>Giờ công chuẩn của tháng (giờ)</span>
+            <input type="number" id="standardHours" min="1" max="300" step="1" />
+            <small class="hint" id="standardHoursHint">Tự động = Ngày làm việc × 8</small>
+          </label>
+          <div class="stat-pill">
+            <span class="stat-label">Đơn giá 1 giờ công</span>
+            <strong class="stat-value" id="hourlyRateDisplay">0 đ/giờ</strong>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <h2>2. Mức lương &amp; Phụ cấp</h2>
+        <div class="form-grid cols-2">
+          <label class="field">
+            <span>Lương đóng BH (VNĐ)</span>
+            <input type="text" id="insuranceSalary" inputmode="numeric" class="money-input" />
+          </label>
+          <label class="field">
+            <span>Lương / thưởng khác (VNĐ)</span>
+            <input type="text" id="otherSalary" inputmode="numeric" class="money-input" />
+          </label>
+        </div>
+        <div class="inline-summary">
+          <span>Tổng mức lương tháng:</span>
+          <strong id="totalBaseSalaryDisplay">0 đ</strong>
+        </div>
+
+        <hr class="divider" />
+
+        <h2>3. Giờ công &amp; Tăng ca trong tháng</h2>
+        <div class="form-grid cols-3">
+          <label class="field">
+            <span>Giờ công thực tế (100%)</span>
+            <input type="number" id="actualHours" min="0" step="0.5" />
+          </label>
+          <label class="field">
+            <span>Giờ phép năm (100%)</span>
+            <input type="number" id="leaveHours" min="0" step="0.5" />
+          </label>
+          <label class="field">
+            <span>Giờ nghỉ lễ (100%)</span>
+            <input type="number" id="holidayHours" min="0" step="0.5" />
+          </label>
+          <label class="field">
+            <span>Tăng ca ngày thường (150%)</span>
+            <input type="number" id="otNormalHours" min="0" step="0.5" />
+          </label>
+          <label class="field">
+            <span>Tăng ca ngày nghỉ (200%)</span>
+            <input type="number" id="otWeekendHours" min="0" step="0.5" />
+          </label>
+          <label class="field">
+            <span>Tăng ca lễ tết (300%)</span>
+            <input type="number" id="otHolidayHours" min="0" step="0.5" />
+          </label>
+        </div>
+
+        <hr class="divider" />
+
+        <h2>4. Khoản cộng, Khấu trừ &amp; Thuế TNCN</h2>
+        <div class="form-grid cols-2">
+          <label class="field">
+            <span>Các khoản cộng vào lương (VNĐ)</span>
+            <input type="text" id="additions" inputmode="numeric" class="money-input" />
+          </label>
+          <label class="field">
+            <span>Công đoàn (VNĐ)</span>
+            <input type="text" id="unionFee" inputmode="numeric" class="money-input" />
+          </label>
+          <label class="field">
+            <span>Tạm ứng (VNĐ)</span>
+            <input type="text" id="advancePay" inputmode="numeric" class="money-input" />
+          </label>
+          <label class="field">
+            <span>Trừ khác (VNĐ)</span>
+            <input type="text" id="otherDeductions" inputmode="numeric" class="money-input" />
+          </label>
+        </div>
+
+        <div class="form-grid cols-3 align-center">
+          <label class="checkbox-field">
+            <input type="checkbox" id="hasInsurance" checked />
+            <span>Đóng BHXH, BHYT, BHTN (10.5%)</span>
+          </label>
+          <label class="field">
+            <span>Số người phụ thuộc</span>
+            <input type="number" id="dependents" min="0" max="20" step="1" />
+          </label>
+          <label class="field">
+            <span>Mức giảm trừ gia cảnh</span>
+            <select id="taxRegime">
+              <option value="2026">Từ 2026 (15.5tr / 6.2tr)</option>
+              <option value="old">Trước 2026 (11tr / 4.4tr)</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <!-- Cột kết quả -->
+      <section class="results-column">
+        <div class="card hero-result">
+          <div class="hero-label">THU NHẬP THỰC LÃNH</div>
+          <div class="hero-amount" id="netPayDisplay">0 đ</div>
+          <div class="hero-sub">
+            <span>Lương giờ: <strong id="heroHourly">0 đ</strong></span>
+            <span>•</span>
+            <span>Giờ chuẩn: <strong id="heroStdHours">0h</strong></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Chi tiết tính lương</h2>
+          <div class="breakdown-list">
+            <div class="row">
+              <span>Tiền lương thực tế (100%)</span>
+              <strong id="payActual">0 đ</strong>
+            </div>
+            <div class="row">
+              <span>Tiền lương phép năm &amp; nghỉ lễ (100%)</span>
+              <strong id="payLeaveHoliday">0 đ</strong>
+            </div>
+            <div class="row">
+              <span>Tiền tăng ca 150%</span>
+              <strong id="payOt150">0 đ</strong>
+            </div>
+            <div class="row">
+              <span>Tiền tăng ca 200%</span>
+              <strong id="payOt200">0 đ</strong>
+            </div>
+            <div class="row">
+              <span>Tiền tăng ca 300%</span>
+              <strong id="payOt300">0 đ</strong>
+            </div>
+            <div class="row total-row">
+              <span>Tổng lương theo giờ</span>
+              <strong id="totalHourlyPay">0 đ</strong>
+            </div>
+            <div class="row">
+              <span>Các khoản cộng vào lương</span>
+              <strong id="additionsDisplay">0 đ</strong>
+            </div>
+            <div class="row negative">
+              <span>BHXH, BHYT, BHTN (10.5%)</span>
+              <strong id="insuranceDeduction">0 đ</strong>
+            </div>
+            <div class="row negative">
+              <span>Công đoàn / Tạm ứng / Trừ khác</span>
+              <strong id="otherDeductionTotal">0 đ</strong>
+            </div>
+            <div class="row total-row">
+              <span>Lương còn lại (trước thuế)</span>
+              <strong id="grossAfterDeductions">0 đ</strong>
+            </div>
+            <div class="row muted">
+              <span>Thu nhập chịu thuế (sau giảm trừ)</span>
+              <strong id="taxableIncome">0 đ</strong>
+            </div>
+            <div class="row negative">
+              <span>Thuế TNCN</span>
+              <strong id="pitTax">0 đ</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>So sánh nhanh theo số ngày công</h2>
+          <p class="hint">Giúp thấy rõ vì sao tiền/giờ công thay đổi khi tháng có 20, 21, 22 hoặc 23 ngày làm việc.</p>
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>Ngày công</th>
+                <th>Giờ chuẩn</th>
+                <th>Đơn giá / giờ</th>
+                <th>Thực lãnh (ước tính)</th>
+              </tr>
+            </thead>
+            <tbody id="compareTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="page-footer">
+      Dữ liệu được lưu tự động trên trình duyệt (localStorage), không gửi lên máy chủ.
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
